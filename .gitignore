@@ -9,3 +9,6 @@ dev-dist
 *.tsbuildinfo
 # plans, design and personal data: local only
 plans/
+
+.vercel
+.env*
