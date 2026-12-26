@@ -79,6 +79,29 @@ export interface SetEntry {
   value: number
 }
 
+/** Monthly body check-in. InBody fields are optional. */
+export interface BodyEntry {
+  id: number
+  /** YYYY-MM-DD */
+  date: string
+  weightKg: number
+  heightCm: number | null
+  fatPct?: number | null
+  muscleKg?: number | null
+  waterPct?: number | null
+  boneKg?: number | null
+  visceral?: number | null
+  bmr?: number | null
+}
+
+export type GoalKind = 'lose' | 'muscle' | 'strength' | 'fit'
+
+export interface Goal {
+  kind: GoalKind
+  targetKg: number | null
+  note: string
+}
+
 export interface Meta {
   key: string
   value: unknown
@@ -93,6 +116,7 @@ export const db = new Dexie('gym-tracker') as Dexie & {
   sessionExercises: EntityTable<SessionExercise, 'id'>
   sets: EntityTable<SetEntry, 'id'>
   meta: EntityTable<Meta, 'key'>
+  body: EntityTable<BodyEntry, 'id'>
 }
 
 db.version(1).stores({
@@ -104,6 +128,10 @@ db.version(1).stores({
   sessionExercises: '++id, sessionId, exerciseId, [exerciseId+date]',
   sets: '++id, sessionExerciseId, sessionId, exerciseId',
   meta: 'key',
+})
+
+db.version(2).stores({
+  body: '++id, date',
 })
 
 export async function getMeta<T>(key: string, fallback: T): Promise<T> {
@@ -124,4 +152,5 @@ export const ALL_TABLES = [
   'sessionExercises',
   'sets',
   'meta',
+  'body',
 ] as const

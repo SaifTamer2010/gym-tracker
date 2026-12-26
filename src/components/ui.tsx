@@ -28,6 +28,11 @@ const paths = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   sync: 'M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4',
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
+  spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  send: 'M5 12h13M13 6l6 6-6 6',
+  scale: 'M5 4h14v16H5zM9 9a3 3 0 0 1 6 0M12 9l1.5-1.5',
 } as const
 
 export type IconName = keyof typeof paths
@@ -179,6 +184,7 @@ export function TabBar() {
     { to: '/', label: 'Home', icon: 'home' },
     { to: '/history', label: 'History', icon: 'history' },
     { to: '/program', label: 'Program', icon: 'list' },
+    { to: '/you', label: 'You', icon: 'user' },
     { to: '/settings', label: 'Settings', icon: 'sliders' },
   ]
   return (

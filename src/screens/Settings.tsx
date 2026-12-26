@@ -5,6 +5,7 @@ import { ALL_TABLES, db, getMeta, setMeta } from '../db/schema'
 import { applyImport, fetchSheet, findUnknownNames, parseLog, SheetError, sheetCsvUrls } from '../db/import'
 import { exportBackup, importBackup } from '../db/backup'
 import { useOnline } from '../components/useOnline'
+import { getApiKey, setApiKey } from '../logic/coach'
 import { Button, Card, Icon, Notice, SectionLabel, Spinner, TabBar, TabHeader, cx } from '../components/ui'
 
 type SyncState = { kind: 'idle' } | { kind: 'syncing' } | { kind: 'done'; text: string } | { kind: 'error'; text: string }
@@ -24,6 +25,24 @@ export default function Settings() {
   const lastSync = useLiveQuery(() => getMeta<number | null>('lastSync', null), [])
   const fileInput = useRef<HTMLInputElement>(null)
   const online = useOnline()
+  const [savedKey, setSavedKey] = useState(getApiKey)
+  const [keyInput, setKeyInput] = useState('')
+  const [keyError, setKeyError] = useState('')
+
+  function saveKey() {
+    const k = keyInput.trim()
+    if (!k.startsWith('sk-ant-')) return setKeyError('That doesn’t look like a Claude API key. It starts with sk-ant-.')
+    setApiKey(k)
+    setSavedKey(k)
+    setKeyInput('')
+    setKeyError('')
+  }
+
+  function removeKey() {
+    if (!confirm('Remove your API key from this phone?')) return
+    setApiKey('')
+    setSavedKey('')
+  }
 
   useEffect(() => {
     getMeta<string>('sheetUrl', '').then(setLink)
@@ -72,6 +91,8 @@ export default function Settings() {
     await db.transaction('rw', ALL_TABLES.map((t) => db.table(t)), async () => {
       for (const t of ALL_TABLES) await db.table(t).clear()
     })
+    setApiKey('')
+    localStorage.removeItem('coach:chat')
     navigate('/welcome', { replace: true })
   }
 
@@ -129,6 +150,53 @@ export default function Settings() {
         </Card>
         <div className="text-sm leading-5 text-muted -mt-1.5">Adds only rows that aren’t on this phone yet, and picks up new trainer notes.</div>
 
+        <SectionLabel className="mt-2">AI coach</SectionLabel>
+        <Card>
+          <div className="p-4 flex flex-col gap-3">
+            {savedKey ? (
+              <>
+                <div className="text-[17px] font-semibold">Claude API key saved</div>
+                <div className="text-[15px] text-muted">
+                  Ends in …{savedKey.slice(-4)}. The coach answers inside the app.
+                </div>
+                <Button variant="ghost" onClick={removeKey}>
+                  Remove key
+                </Button>
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-2 text-[15px] font-semibold text-muted">
+                  Claude API key (optional)
+                  <input
+                    type="password"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoComplete="off"
+                    value={keyInput}
+                    onChange={(e) => {
+                      setKeyInput(e.target.value)
+                      setKeyError('')
+                    }}
+                    placeholder="sk-ant-…"
+                    className={cx(
+                      'w-full h-[58px] px-4 rounded-[14px] bg-bg text-ink text-[17px] font-medium outline-none',
+                      keyError ? 'border-2 border-alert' : 'border border-line-strong',
+                    )}
+                  />
+                </label>
+                {keyError && <div className="text-[15px] leading-[21px] font-semibold text-drop">{keyError}</div>}
+                <Button onClick={saveKey} disabled={!keyInput.trim()}>
+                  Save key
+                </Button>
+              </>
+            )}
+          </div>
+        </Card>
+        <div className="text-sm leading-5 text-muted -mt-1.5">
+          Without a key, the coach makes a message you send to any AI app. With your own key from platform.claude.com, it answers here and you pay Claude for what you use. The key stays on this phone and isn’t in backups.
+        </div>
+
         <SectionLabel className="mt-2">Backup</SectionLabel>
         <Card>
           <button type="button" onClick={exportBackup} className="w-full min-h-[60px] px-4 flex items-center gap-3 text-left border-b border-line">
@@ -158,7 +226,7 @@ export default function Settings() {
           />
         </Card>
 
-        <Notice tone="muted">Your data stays on this phone. Nobody else can see it, and it isn’t sent anywhere except when you sync from your own sheet.</Notice>
+        <Notice tone="muted">Your data stays on this phone. Nobody else can see it. It only leaves the phone when you sync your own sheet, or when you ask the coach (then your stats and recent workouts go to Claude).</Notice>
 
         <button type="button" onClick={wipe} className="self-start mt-2 text-[15px] font-semibold text-drop underline underline-offset-4">
           Delete all data on this phone

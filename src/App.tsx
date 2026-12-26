@@ -14,6 +14,10 @@ import ProgramDay from './screens/ProgramDay'
 import ExerciseSettings from './screens/ExerciseSettings'
 import ExercisePicker from './screens/ExercisePicker'
 import Settings from './screens/Settings'
+import You from './screens/You'
+import CheckIn from './screens/CheckIn'
+import GoalScreen from './screens/GoalScreen'
+import Coach from './screens/Coach'
 
 export default function App() {
   const programs = useLiveQuery(() => db.programs.count())
@@ -41,6 +45,11 @@ export default function App() {
       <Route path="/program/day/:dayId/item/:itemId" element={<ExerciseSettings />} />
       <Route path="/program/day/:dayId/pick" element={<ExercisePicker />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/you" element={<You />} />
+      <Route path="/you/checkin" element={<CheckIn />} />
+      <Route path="/you/checkin/:entryId" element={<CheckIn />} />
+      <Route path="/you/goal" element={<GoalScreen />} />
+      <Route path="/coach" element={<Coach />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

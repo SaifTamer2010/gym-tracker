@@ -4,6 +4,7 @@ import { db } from '../db/schema'
 import { loadWorkout, startSession } from '../db/queries'
 import { getActiveProgram, getLastSession, getNextDay, getOpenSession } from '../logic/rotation'
 import { formatDate, todayISO, weekStartISO } from '../logic/dates'
+import { checkInDue, snoozeCheckIn } from '../logic/body'
 import { ButtonLink, Button, Card, Icon, TabBar, TabHeader, cx } from '../components/ui'
 
 async function loadHome() {
@@ -35,7 +36,9 @@ async function loadHome() {
     }
   }
 
-  return { program, nextDay, names, open, last, lastSets, doneThisWeek, perWeek: program.dayIds.length, resume }
+  const checkIn = await checkInDue()
+
+  return { program, nextDay, names, open, last, lastSets, doneThisWeek, perWeek: program.dayIds.length, resume, checkIn }
 }
 
 export default function Home() {
@@ -56,6 +59,27 @@ export default function Home() {
       <main className="scroll px-4 pt-2 pb-4 flex flex-col gap-3.5">
         {data && (
           <>
+            {data.checkIn && (
+              <Card className="border-line-strong">
+                <div className="p-4 flex flex-col gap-3">
+                  <div>
+                    <div className="text-[17px] font-bold">{data.checkIn.first ? 'Add your weight and height' : 'Monthly check-in'}</div>
+                    <div className="mt-0.5 text-[15px] leading-[21px] text-muted">
+                      {data.checkIn.first ? 'So the coach knows where you start.' : `Last one was ${data.checkIn.days} days ago.`} InBody results are optional.
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <ButtonLink to="/you/checkin" className="flex-1 min-h-[52px]">
+                      Check in
+                    </ButtonLink>
+                    <Button variant="ghost" onClick={() => snoozeCheckIn()} className="min-h-[52px]">
+                      Later
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )}
+
             <Card>
               <div role="img" aria-label={`${data.doneThisWeek} of ${data.perWeek} workouts done this week`} className="flex items-center py-[18px] px-4">
                 <span className="flex-1 text-[17px] font-semibold">
