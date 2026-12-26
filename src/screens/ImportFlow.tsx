@@ -18,6 +18,7 @@ import {
 } from '../db/import'
 import { BackHeader, Button, Card, Footer, Icon, Row, Spinner, Steps, cx } from '../components/ui'
 import { formatDate } from '../logic/dates'
+import { useOnline } from '../components/useOnline'
 import { fmtKg } from '../logic/progression'
 
 type Step = 'link' | 'reading' | 'failed' | 'match' | 'preview' | 'saving'
@@ -41,6 +42,7 @@ export default function ImportFlow() {
   const [choices, setChoices] = useState<Record<string, NameChoice>>({})
   const [preview, setPreview] = useState<Preview | null>(null)
   const abort = useRef<AbortController | null>(null)
+  const online = useOnline()
 
   const exercises = useLiveQuery(() => db.exercises.orderBy('name').toArray(), [])
   const exName = new Map(exercises?.map((e) => [e.id, e]) ?? [])
@@ -338,13 +340,14 @@ export default function ImportFlow() {
             )}
           />
         </label>
+        {!online && <div className="-mt-1.5 text-[15px] leading-[21px] font-semibold text-drop">You’re offline. Connect to read your sheet.</div>}
         {linkError && <div className="-mt-1.5 text-[15px] leading-[21px] font-semibold text-drop">{linkError}</div>}
         <Button variant={linkError ? 'secondary' : 'ghost'} onClick={paste} className="min-h-[52px]">
           Paste from clipboard
         </Button>
       </main>
       <Footer>
-        <Button onClick={read} disabled={!link.trim() || !!linkError}>
+        <Button onClick={read} disabled={!online || !link.trim() || !!linkError}>
           Read my sheet
         </Button>
       </Footer>

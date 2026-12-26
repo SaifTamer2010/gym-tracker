@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ALL_TABLES, db, getMeta, setMeta } from '../db/schema'
 import { applyImport, fetchSheet, findUnknownNames, parseLog, SheetError, sheetCsvUrls } from '../db/import'
 import { exportBackup, importBackup } from '../db/backup'
+import { useOnline } from '../components/useOnline'
 import { Button, Card, Icon, Notice, SectionLabel, Spinner, TabBar, TabHeader, cx } from '../components/ui'
 
 type SyncState = { kind: 'idle' } | { kind: 'syncing' } | { kind: 'done'; text: string } | { kind: 'error'; text: string }
@@ -22,6 +23,7 @@ export default function Settings() {
   const [sync, setSync] = useState<SyncState>({ kind: 'idle' })
   const lastSync = useLiveQuery(() => getMeta<number | null>('lastSync', null), [])
   const fileInput = useRef<HTMLInputElement>(null)
+  const online = useOnline()
 
   useEffect(() => {
     getMeta<string>('sheetUrl', '').then(setLink)
@@ -104,10 +106,12 @@ export default function Settings() {
               <div className="text-[15px] leading-[21px] font-semibold text-drop">{sync.text}</div>
             ) : sync.kind === 'done' ? (
               <div className="text-[15px] leading-[21px] font-semibold text-up">{sync.text}</div>
+            ) : !online ? (
+              <div className="text-[15px] font-semibold text-drop">You’re offline. Logging still works; sync when you’re back online.</div>
             ) : (
               <div className="text-[15px] text-muted">{syncedLabel(lastSync ?? null)}</div>
             )}
-            <Button onClick={runSync} disabled={!link.trim() || sync.kind === 'syncing'} className="min-h-14">
+            <Button onClick={runSync} disabled={!online || !link.trim() || sync.kind === 'syncing'} className="min-h-14">
               {sync.kind === 'syncing' ? (
                 <>
                   <span className="scale-50 -my-3 -mx-3">
