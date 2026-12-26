@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+.vercel
+*.local
+.env*
+# personal training data: never commit
+*.csv
+plans/design.zip
+*.tsbuildinfo
