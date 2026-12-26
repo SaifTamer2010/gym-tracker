@@ -6,5 +6,6 @@ dev-dist
 .env*
 # personal training data: never commit
 *.csv
-plans/design.zip
 *.tsbuildinfo
+# plans, design and personal data: local only
+plans/
