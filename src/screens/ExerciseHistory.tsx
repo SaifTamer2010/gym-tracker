@@ -4,7 +4,8 @@ import { db } from '../db/schema'
 import { exerciseHistory } from '../db/queries'
 import { formatDate } from '../logic/dates'
 import { fmtKg } from '../logic/progression'
-import { BackHeader, Card, Icon, TabBar } from '../components/ui'
+import { BackHeader, Card, Icon, SectionLabel, TabBar } from '../components/ui'
+import ExerciseInfoCard from '../components/ExerciseInfoCard'
 
 export default function ExerciseHistory() {
   const exerciseId = Number(useParams().exerciseId)
@@ -16,8 +17,10 @@ export default function ExerciseHistory() {
 
   return (
     <div className="screen">
-      <BackHeader title={exercise.name} to="/history/exercises" />
+      <BackHeader title={exercise.name} />
       <main className="scroll px-4 pt-2 pb-4 flex flex-col gap-3.5">
+        <ExerciseInfoCard name={exercise.name} />
+        <SectionLabel className="mt-2">History</SectionLabel>
         <Card>
           {history.map((h, i) => {
             const older = history[i + 1]

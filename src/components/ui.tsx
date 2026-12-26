@@ -33,6 +33,7 @@ const paths = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   send: 'M5 12h13M13 6l6 6-6 6',
   scale: 'M5 4h14v16H5zM9 9a3 3 0 0 1 6 0M12 9l1.5-1.5',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
 } as const
 
 export type IconName = keyof typeof paths

@@ -27,37 +27,40 @@
   --color-alert: #fb923c;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
+/* In the base layer so Tailwind classes (text color, size, weight) win over these. */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
-}
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
 
-button,
-a,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-  touch-action: manipulation;
-}
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--color-faint);
-  opacity: 1;
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-faint);
+    opacity: 1;
+  }
 }
 
 /* Full-height screen that respects the notch and home indicator. */

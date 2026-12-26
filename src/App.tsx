@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ensureLibrary } from './db/seed'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/schema'
 import Welcome from './screens/Welcome'
@@ -18,10 +20,15 @@ import You from './screens/You'
 import CheckIn from './screens/CheckIn'
 import GoalScreen from './screens/GoalScreen'
 import Coach from './screens/Coach'
+import Programs from './screens/Programs'
 
 export default function App() {
   const programs = useLiveQuery(() => db.programs.count())
   const { pathname } = useLocation()
+  const hasProgram = !!programs
+  useEffect(() => {
+    if (hasProgram) ensureLibrary()
+  }, [hasProgram])
   if (programs === undefined) return <div className="screen" />
 
   // First open on this phone: onboarding only.
@@ -41,6 +48,7 @@ export default function App() {
       <Route path="/session/:sessionId" element={<SessionDetail />} />
       <Route path="/exercise/:exerciseId" element={<ExerciseHistory />} />
       <Route path="/program" element={<Program />} />
+      <Route path="/programs" element={<Programs />} />
       <Route path="/program/day/:dayId" element={<ProgramDay />} />
       <Route path="/program/day/:dayId/item/:itemId" element={<ExerciseSettings />} />
       <Route path="/program/day/:dayId/pick" element={<ExercisePicker />} />

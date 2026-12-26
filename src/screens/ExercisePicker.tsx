@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Equipment } from '../db/schema'
 import { defaultStep } from '../db/seed'
-import { BackHeader, Button, Card, Footer, Icon, Segmented, cx } from '../components/ui'
+import { BackHeader, Button, Card, Footer, Icon, SectionLabel, Segmented, cx } from '../components/ui'
+import { CATEGORIES, getExerciseInfo, type Category } from '../data/exerciseInfo'
+
+type Filter = 'all' | Category | 'compound' | 'other'
 
 export default function ExercisePicker() {
   const dayId = Number(useParams().dayId)
@@ -12,6 +15,7 @@ export default function ExercisePicker() {
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
   const [equipment, setEquipment] = useState<Equipment>('machine')
+  const [filter, setFilter] = useState<Filter>('all')
 
   const data = useLiveQuery(async () => {
     const exercises = await db.exercises.orderBy('name').toArray()
@@ -23,7 +27,26 @@ export default function ExercisePicker() {
 
   if (!data) return <div className="screen" />
   const used = new Set(data.inDay.map((d) => d.exerciseId))
-  const list = data.exercises.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const search = data.exercises.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const hasOther = data.exercises.some((e) => !getExerciseInfo(e.name))
+  const list = search.filter((e) => {
+    const info = getExerciseInfo(e.name)
+    if (filter === 'all') return true
+    if (filter === 'other') return !info
+    if (filter === 'compound') return !!info?.compound
+    return info?.category === filter
+  })
+  // Compound tab: still grouped by the main muscle.
+  const groups =
+    filter === 'compound'
+      ? CATEGORIES.map((c) => ({ label: c.label, items: list.filter((e) => getExerciseInfo(e.name)?.category === c.id) })).filter((g) => g.items.length)
+      : [{ label: '', items: list }]
+  const chips: { id: Filter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    ...CATEGORIES,
+    { id: 'compound', label: 'Compound' },
+    ...(hasOther ? [{ id: 'other' as const, label: 'Other' }] : []),
+  ]
   const back = data.swap ? `/program/day/${dayId}/item/${data.swap.id}` : `/program/day/${dayId}`
 
   async function pick(exerciseId: number) {
@@ -86,20 +109,44 @@ export default function ExercisePicker() {
             />
           </>
         ) : (
-          <Card>
-            {list.map((e, i) => (
-              <button
-                key={e.id}
-                type="button"
-                onClick={() => pick(e.id)}
-                className={cx('w-full min-h-[60px] py-2.5 px-4 flex items-center gap-3 text-left', i < list.length - 1 && 'border-b border-line')}
-              >
-                <span className="flex-1 text-[17px] font-semibold">{e.name}</span>
-                {used.has(e.id) && <span className="text-sm text-muted">in this day</span>}
-              </button>
+          <>
+            <div className="flex-none -mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+              {chips.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={filter === c.id}
+                  onClick={() => setFilter(c.id)}
+                  className={cx('flex-none h-10 px-4 rounded-full text-[15px] font-bold', filter === c.id ? 'bg-accent text-on-accent' : 'bg-surface border border-line text-ink-soft')}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            {groups.map((g) => (
+              <div key={g.label} className="flex flex-col gap-2">
+                {g.label && <SectionLabel>{g.label}</SectionLabel>}
+                <Card>
+                  {g.items.map((e, i) => (
+                    <div key={e.id} className={cx('flex items-center', i < g.items.length - 1 && 'border-b border-line')}>
+                      <button type="button" onClick={() => pick(e.id)} className="flex-1 min-w-0 min-h-[60px] py-2.5 pl-4 flex items-center gap-3 text-left">
+                        <span className="flex-1 text-[17px] font-semibold">{e.name}</span>
+                        {used.has(e.id) && <span className="text-sm text-muted">in this day</span>}
+                      </button>
+                      <Link to={`/exercise/${e.id}`} aria-label={`About ${e.name}`} className="flex-none w-14 h-[60px] flex items-center justify-center text-muted">
+                        <Icon name="info" size={22} />
+                      </Link>
+                    </div>
+                  ))}
+                </Card>
+              </div>
             ))}
-            {list.length === 0 && <div className="p-4 text-muted">No match. Create it below.</div>}
-          </Card>
+            {list.length === 0 && (
+              <Card>
+                <div className="p-4 text-muted">No match. Create it below.</div>
+              </Card>
+            )}
+          </>
         )}
       </main>
       <Footer>

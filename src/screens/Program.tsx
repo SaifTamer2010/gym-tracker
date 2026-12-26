@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { db } from '../db/schema'
 import { getActiveProgram, getNextDay } from '../logic/rotation'
-import { Icon, TabBar, TabHeader } from '../components/ui'
+import { Button, Icon, TabBar, TabHeader } from '../components/ui'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -23,11 +23,37 @@ async function load() {
 
 export default function Program() {
   const data = useLiveQuery(load, [])
+  const navigate = useNavigate()
+
+  async function addDay() {
+    if (!data) return
+    const name = prompt('Name this day', `Day ${data.days.length + 1}`)?.trim()
+    if (!name) return
+    const program = data.program
+    const dayId = await db.transaction('rw', db.days, db.programs, async () => {
+      const id = (await db.days.add({ programId: program.id, name, weekday: -1 } as never)) as number
+      const fresh = await db.programs.get(program.id)
+      await db.programs.update(program.id, { dayIds: [...(fresh?.dayIds ?? []), id] })
+      return id
+    })
+    navigate(`/program/day/${dayId}`)
+  }
+
   return (
     <div className="screen">
       <TabHeader title="Program" />
       <main className="scroll px-4 pt-2 pb-4 flex flex-col gap-3.5">
-        {data && <div className="text-base text-muted -mt-1">{data.program.name} · rotates in this order, whatever the weekday</div>}
+        {data && (
+          <Link to="/programs" className="flex-none flex items-center gap-3 min-h-[64px] py-2.5 pr-3.5 pl-4 rounded-[18px] bg-surface border border-line-strong text-ink no-underline">
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-muted">Active program</div>
+              <div className="text-[19px] leading-6 font-extrabold truncate">{data.program.name}</div>
+            </div>
+            <span className="text-[15px] font-semibold text-muted">Change</span>
+            <Icon name="chevron" size={20} className="text-muted" />
+          </Link>
+        )}
+        {data && data.days.length > 0 && <div className="text-sm text-muted -mt-1">Days rotate in this order, whatever the weekday.</div>}
         {data?.days.map(({ day, names }) => {
           const shown = names.slice(0, 4).join(', ')
           const more = names.length - 4
@@ -42,7 +68,7 @@ export default function Program() {
                   <span className="text-[28px] leading-8 font-extrabold tracking-[-0.8px]">{day.name}</span>
                   {data.nextId === day.id && <span className="px-2 py-0.5 rounded-md bg-accent text-on-accent text-xs font-extrabold">NEXT</span>}
                 </div>
-                <div className="mt-0.5 text-sm font-semibold text-muted">{WEEKDAYS[day.weekday]}</div>
+                {WEEKDAYS[day.weekday] && <div className="mt-0.5 text-sm font-semibold text-muted">{WEEKDAYS[day.weekday]}</div>}
                 <div className="mt-2 text-[15px] leading-[21px] text-ink-soft">
                   {names.length} exercises: {shown}
                   {more > 0 ? ` and ${more} more` : ''}
@@ -54,6 +80,14 @@ export default function Program() {
             </Link>
           )
         })}
+        {data && data.days.length === 0 && (
+          <div className="text-[15px] leading-[21px] text-muted">No training days yet. Add your first day, like “Push”, “Upper A” or “Leg day”, then add its exercises.</div>
+        )}
+        {data && (
+          <Button variant={data.days.length ? 'secondary' : 'primary'} onClick={addDay}>
+            <Icon name="plus" size={22} /> Add day
+          </Button>
+        )}
       </main>
       <TabBar />
     </div>

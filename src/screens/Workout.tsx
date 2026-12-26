@@ -7,6 +7,7 @@ import { bigJump, fmtKg, getHint } from '../logic/progression'
 import { formatDate } from '../logic/dates'
 import { HintBanner, Icon, Stepper, cx } from '../components/ui'
 import RestTimer, { useRest } from '../components/RestTimer'
+import ExerciseInfoCard from '../components/ExerciseInfoCard'
 import { useWakeLock } from '../components/useWakeLock'
 
 interface Draft {
@@ -109,6 +110,7 @@ function WorkoutView({
   const last = history[0]
   const hint = useMemo(() => getHint(plan, ex, history), [plan, ex, history])
   const [note, setNote] = useState(ex.userNote)
+  const [showInfo, setShowInfo] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
 
   const totalSets = Math.max(plan.sets, sets.length)
@@ -241,7 +243,12 @@ function WorkoutView({
         }}
       >
         <div className="flex-none">
-          <h1 className="m-0 text-[28px] leading-[34px] font-extrabold tracking-[-0.5px]">{ex.name}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="m-0 flex-1 text-[28px] leading-[34px] font-extrabold tracking-[-0.5px]">{ex.name}</h1>
+            <button type="button" aria-label={`About ${ex.name}`} onClick={() => setShowInfo(true)} className="flex-none w-11 h-11 -mr-2 -mt-1 flex items-center justify-center text-muted">
+              <Icon name="info" size={24} />
+            </button>
+          </div>
           <div className="mt-0.5 text-base leading-[22px] font-medium text-muted">{target}</div>
         </div>
 
@@ -396,6 +403,21 @@ function WorkoutView({
           {isLast ? 'Finish' : 'Next →'}
         </button>
       </footer>
+      {showInfo && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60" onClick={() => setShowInfo(false)}>
+          <div className="max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-bg border-t border-line-strong px-4 pt-3 pb-safe" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center h-12">
+              <div className="flex-1 text-xl font-bold truncate">{ex.name}</div>
+              <button type="button" aria-label="Close" onClick={() => setShowInfo(false)} className="w-12 h-12 -mr-3 flex items-center justify-center text-muted">
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className="pb-4">
+              <ExerciseInfoCard name={ex.name} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

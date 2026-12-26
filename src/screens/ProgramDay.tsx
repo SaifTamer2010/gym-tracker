@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../db/schema'
 import { BackHeader, ButtonLink, Footer, Icon, cx } from '../components/ui'
 
@@ -13,7 +13,25 @@ async function load(dayId: number) {
 export default function ProgramDay() {
   const dayId = Number(useParams().dayId)
   const data = useLiveQuery(() => load(dayId), [dayId])
+  const navigate = useNavigate()
   if (!data?.day) return <div className="screen" />
+  const day = data.day
+
+  async function rename() {
+    const name = prompt('Rename this day', day.name)?.trim()
+    if (name && name !== day.name) await db.days.update(day.id, { name })
+  }
+
+  async function removeDay() {
+    if (!confirm(`Delete ${day.name} from your program? Past workouts stay in History.`)) return
+    await db.transaction('rw', db.days, db.dayExercises, db.programs, async () => {
+      await db.dayExercises.where('dayId').equals(day.id).delete()
+      const program = await db.programs.get(day.programId)
+      if (program) await db.programs.update(program.id, { dayIds: program.dayIds.filter((id) => id !== day.id) })
+      await db.days.delete(day.id)
+    })
+    navigate('/program', { replace: true })
+  }
 
   async function move(i: number, d: number) {
     const rows = data!.rows
@@ -63,6 +81,14 @@ export default function ProgramDay() {
           ))}
           {data.rows.length === 0 && <div className="p-4 text-muted">No exercises yet.</div>}
         </section>
+        <div className="flex gap-5 mt-1">
+          <button type="button" onClick={rename} className="text-[15px] font-semibold text-muted underline underline-offset-4">
+            Rename day
+          </button>
+          <button type="button" onClick={removeDay} className="text-[15px] font-semibold text-drop underline underline-offset-4">
+            Delete day
+          </button>
+        </div>
       </main>
       <Footer>
         <ButtonLink to={`/program/day/${dayId}/pick`} variant="secondary">

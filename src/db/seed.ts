@@ -28,6 +28,11 @@ const EXERCISES: ExDef[] = [
   ['Walking lunges', 'dumbbell', true],
   ['Lying hamstring curl', 'machine'],
   ['Hanging knee raises', 'bodyweight'],
+  ['Barbell bench press', 'barbell'],
+  ['Pull-up', 'bodyweight'],
+  ['Deadlift', 'barbell'],
+  ['Overhead press', 'barbell'],
+  ['Back squat', 'barbell'],
 ]
 
 /** Big compound lifts get 2 min rest, the rest 90 sec. */
@@ -110,6 +115,11 @@ export async function seedDefaultProgram() {
 
     const exIds = new Map<string, number>()
     for (const [name, equipment, perHand = false, timed = false] of EXERCISES) {
+      const existing = await db.exercises.where('name').equals(name).first()
+      if (existing) {
+        exIds.set(name, existing.id)
+        continue
+      }
       const id = await db.exercises.add({
         name,
         equipment,
@@ -141,5 +151,28 @@ export async function seedDefaultProgram() {
     }
     await db.programs.update(programId, { dayIds })
     await setMeta('activeProgramId', programId)
+  })
+}
+
+/** "Make my own program": the exercise library and an empty program, no days yet. */
+export async function seedEmptyProgram() {
+  await db.transaction('rw', [db.programs, db.exercises, db.meta], async () => {
+    if ((await db.programs.count()) > 0) return
+    for (const [name, equipment, perHand = false, timed = false] of EXERCISES) {
+      if (await db.exercises.where('name').equals(name).count()) continue
+      await db.exercises.add({ name, equipment, weightStep: defaultStep(equipment), perHand, timed, userNote: '' } as never)
+    }
+    const programId = (await db.programs.add({ name: 'My program', dayIds: [] } as never)) as number
+    await setMeta('activeProgramId', programId)
+  })
+}
+
+/** Adds library exercises that came out after this phone was set up. */
+export async function ensureLibrary() {
+  await db.transaction('rw', db.exercises, async () => {
+    for (const [name, equipment, perHand = false, timed = false] of EXERCISES) {
+      if (await db.exercises.where('name').equals(name).count()) continue
+      await db.exercises.add({ name, equipment, weightStep: defaultStep(equipment), perHand, timed, userNote: '' } as never)
+    }
   })
 }
