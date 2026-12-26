@@ -1,5 +1,5 @@
 import { db } from '../db/schema'
-import { bmi, bodyEntries, getGoal, GOAL_LABEL, inbodyParts } from './body'
+import { bmi, bodyEntries, getGoal, getSex, GOAL_LABEL, inbodyParts } from './body'
 import { formatDate } from './dates'
 import { fmtKg } from './progression'
 import { getActiveProgram } from './rotation'
@@ -31,6 +31,8 @@ export async function buildContext() {
 
   const goal = await getGoal()
   lines.push('ABOUT ME')
+  const sex = await getSex()
+  lines.push(`- Sex: ${sex ?? 'not set'}`)
   if (goal) {
     lines.push(`- Goal: ${GOAL_LABEL[goal.kind]}${goal.targetKg ? `, target weight ${goal.targetKg} kg` : ''}`)
     if (goal.note.trim()) lines.push(`- Goal note: ${goal.note.trim()}`)

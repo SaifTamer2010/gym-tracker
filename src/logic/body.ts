@@ -11,6 +11,16 @@ export const GOAL_LABEL: Record<GoalKind, string> = {
   fit: 'Stay fit',
 }
 
+export type Sex = 'male' | 'female'
+
+export function getSex() {
+  return getMeta<Sex | null>('sex', null)
+}
+
+export function saveSex(sex: Sex) {
+  return setMeta('sex', sex)
+}
+
 export function getGoal() {
   return getMeta<Goal | null>('goal', null)
 }

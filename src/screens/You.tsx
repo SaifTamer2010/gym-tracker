@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { bmi, bodyEntries, CHECK_IN_DAYS, daysSince, getGoal, GOAL_LABEL, inbodyParts } from '../logic/body'
+import { bmi, bodyEntries, CHECK_IN_DAYS, daysSince, getGoal, getSex, GOAL_LABEL, inbodyParts, saveSex } from '../logic/body'
 import { formatDate } from '../logic/dates'
 import { fmtKg } from '../logic/progression'
-import { ButtonLink, Card, Icon, RowLink, SectionLabel, TabBar, TabHeader, cx } from '../components/ui'
+import { ButtonLink, Card, Icon, RowLink, SectionLabel, Segmented, TabBar, TabHeader, cx } from '../components/ui'
 
 async function load() {
-  const [goal, body] = await Promise.all([getGoal(), bodyEntries()])
-  return { goal, body }
+  const [goal, body, sex] = await Promise.all([getGoal(), bodyEntries(), getSex()])
+  return { goal, body, sex }
 }
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -34,7 +34,17 @@ export default function You() {
       <main className="scroll px-4 pt-2 pb-4 flex flex-col gap-3.5">
         {data && (
           <>
-            <SectionLabel>Goal</SectionLabel>
+            <SectionLabel>Sex</SectionLabel>
+            <Segmented
+              value={data.sex ?? ''}
+              options={[
+                { value: 'male', label: 'Male' },
+                { value: 'female', label: 'Female' },
+              ]}
+              onChange={(v) => v && saveSex(v)}
+            />
+
+            <SectionLabel className="mt-2">Goal</SectionLabel>
             <Card>
               {data.goal ? (
                 <RowLink
