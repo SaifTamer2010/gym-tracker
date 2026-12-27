@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { exerciseHistory, loadWorkout, type WorkoutItem } from '../db/queries'
 import { bigJump, fmtKg, getHint } from '../logic/progression'
-import { formatDate } from '../logic/dates'
+import { formatDate, toISODate } from '../logic/dates'
 import { HintBanner, Icon, Stepper, cx } from '../components/ui'
 import RestTimer, { useRest } from '../components/RestTimer'
 import ExerciseInfoCard from '../components/ExerciseInfoCard'
@@ -113,6 +113,8 @@ function WorkoutView({
   const [showInfo, setShowInfo] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
 
+  // Coach's weight counts until this exercise is logged on a later day.
+  const aiWeight = ex.aiWeight && (!last || toISODate(new Date(ex.aiWeight.at)) >= last.date) ? ex.aiWeight.kg : null
   const totalSets = Math.max(plan.sets, sets.length)
   const firstOpen = sets.length < totalSets ? sets.length : -1
   const active = editing ?? firstOpen
@@ -130,6 +132,7 @@ function WorkoutView({
     let w: number | null = null
     if (weighted) {
       if (prevInSession?.weightKg != null) w = prevInSession.weightKg
+      else if (aiWeight != null) w = aiWeight
       else if (hint.kind === 'drop' && hint.weight != null) w = hint.weight
       else if (last?.weight != null) w = last.weight
       else w = ex.equipment === 'dumbbell' ? 5 : 20
@@ -259,6 +262,12 @@ function WorkoutView({
           </div>
         ))}
 
+        {aiWeight != null && (
+          <div className="flex-none -mt-1 text-sm leading-[19px] font-semibold text-up">
+            AI coach suggests {fmtKg(aiWeight)} {ex.perHand ? 'kg/hand' : 'kg'} today
+          </div>
+        )}
+
         <div className="flex-none text-[15px] leading-5 text-muted">
           Last time: <span className="text-ink font-semibold">{lastLine}</span>
         </div>
@@ -268,6 +277,17 @@ function WorkoutView({
             <div className="text-xs leading-4 font-semibold text-muted">Trainer</div>
             <div className="text-[15px] leading-5 text-ink">{trainerNote ? `“${trainerNote}”` : 'Stop 1–2 reps before failure. Clean reps over heavy reps.'}</div>
           </div>
+          {ex.aiNote && (
+            <div className="flex items-start gap-2 py-2.5 pl-3.5 pr-1 border-t border-line">
+              <div className="flex-1 min-w-0">
+                <div className="text-xs leading-4 font-semibold text-muted">AI coach</div>
+                <div className="text-[15px] leading-5 text-ink">“{ex.aiNote}”</div>
+              </div>
+              <button type="button" aria-label="Remove AI coach note" onClick={() => db.exercises.update(ex.id, { aiNote: undefined })} className="flex-none w-10 h-10 flex items-center justify-center text-muted">
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+          )}
           <label className="flex items-center gap-2.5 min-h-12 px-3.5 border-t border-line text-xs font-semibold text-muted">
             Me
             <input

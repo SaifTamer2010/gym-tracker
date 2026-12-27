@@ -29,6 +29,10 @@ export interface Exercise {
   timed: boolean
   /** Standing note from the lifter, shown every time. */
   userNote: string
+  /** Note from the AI coach, shown in the workout until dismissed. */
+  aiNote?: string
+  /** Weight the AI coach suggested; used for pre-fill until the exercise is logged again. */
+  aiWeight?: { kg: number; at: number }
 }
 
 export interface DayExercise {

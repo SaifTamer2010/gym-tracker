@@ -107,6 +107,22 @@ const PICTURES: Record<string, ExercisePicture[]> = {
     { src: '/exercises/overhead-triceps-extension-1.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
     { src: '/exercises/overhead-triceps-extension-2.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
   ],
+  'lat pulldown': [
+    { src: '/exercises/lat-pulldown-1.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+    { src: '/exercises/lat-pulldown-2.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+  ],
+  'back squat': [
+    { src: '/exercises/back-squat-1.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+    { src: '/exercises/back-squat-2.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+  ],
+  'db romanian deadlift': [
+    { src: '/exercises/db-romanian-deadlift-1.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+    { src: '/exercises/db-romanian-deadlift-2.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+  ],
+  'deadlift': [
+    { src: '/exercises/deadlift-1.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+    { src: '/exercises/deadlift-2.png', author: 'Everkinetic', license: 'CC BY-SA 3.0', ai: false, via: 'Wikimedia Commons' },
+  ],
 }
 
 export function getPictures(name: string): ExercisePicture[] {

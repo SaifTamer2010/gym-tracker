@@ -5,6 +5,8 @@ import { loadWorkout, startSession } from '../db/queries'
 import { getActiveProgram, getLastSession, getNextDay, getOpenSession } from '../logic/rotation'
 import { formatDate, todayISO, weekStartISO } from '../logic/dates'
 import { checkInDue, snoozeCheckIn } from '../logic/body'
+import { dayMuscles } from '../logic/muscles'
+import { DayMuscleBars } from '../components/MuscleCharts'
 import { ButtonLink, Button, Card, Icon, TabBar, TabHeader, cx } from '../components/ui'
 
 async function loadHome() {
@@ -37,8 +39,10 @@ async function loadHome() {
   }
 
   const checkIn = await checkInDue()
+  const muscleDayId = open?.dayId ?? nextDay?.id
+  const muscles = muscleDayId != null ? await dayMuscles(muscleDayId) : []
 
-  return { program, nextDay, names, open, last, lastSets, doneThisWeek, perWeek: program.dayIds.length, resume, checkIn }
+  return { program, nextDay, names, open, last, lastSets, doneThisWeek, perWeek: program.dayIds.length, resume, checkIn, muscles }
 }
 
 export default function Home() {
@@ -107,6 +111,18 @@ export default function Home() {
                     <Icon name="chevron" size={20} />
                   </span>
                 </Link>
+              </Card>
+            )}
+
+            {data.muscles.length > 0 && (
+              <Card>
+                <div className="p-4 flex flex-col gap-3">
+                  <div>
+                    <div className="text-[17px] font-bold">Muscles {data.open ? 'today' : `in ${data.nextDay?.name ?? 'next workout'}`}</div>
+                    <div className="text-sm text-muted">Sets per muscle, estimated from the exercise split</div>
+                  </div>
+                  <DayMuscleBars totals={data.muscles} />
+                </div>
               </Card>
             )}
 

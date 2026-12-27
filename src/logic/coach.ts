@@ -3,6 +3,7 @@ import { bmi, bodyEntries, getGoal, getSex, GOAL_LABEL, inbodyParts } from './bo
 import { formatDate } from './dates'
 import { fmtKg } from './progression'
 import { getActiveProgram } from './rotation'
+import { ACTIONS_PROMPT } from './aiActions'
 
 export const COACH_MODEL = 'claude-opus-5-6'
 const KEY_STORE = 'ai:anthropicKey'
@@ -24,7 +25,9 @@ export function setApiKey(key: string) {
 export const COACH_RULES = `You are my strength coach. Use my data below to answer.
 Be direct and practical: give exact weights, reps and sets when it helps.
 Keep answers short, in plain text. Use simple "-" bullets, no tables or headings.
-If something looks risky (pain, big weight jumps, very fast weight loss), say so.`
+If something looks risky (pain, big weight jumps, very fast weight loss), say so.
+
+${ACTIONS_PROMPT}`
 
 export async function buildContext() {
   const lines: string[] = []

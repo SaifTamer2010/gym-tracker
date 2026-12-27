@@ -3,11 +3,13 @@ import { Link } from 'react-router'
 import { bmi, bodyEntries, CHECK_IN_DAYS, daysSince, getGoal, getSex, GOAL_LABEL, inbodyParts, saveSex } from '../logic/body'
 import { formatDate } from '../logic/dates'
 import { fmtKg } from '../logic/progression'
+import { weeklyMuscles } from '../logic/muscles'
+import { WeeklyMuscleMultiples } from '../components/MuscleCharts'
 import { ButtonLink, Card, Icon, RowLink, SectionLabel, Segmented, TabBar, TabHeader, cx } from '../components/ui'
 
 async function load() {
-  const [goal, body, sex] = await Promise.all([getGoal(), bodyEntries(), getSex()])
-  return { goal, body, sex }
+  const [goal, body, sex, weeks] = await Promise.all([getGoal(), bodyEntries(), getSex(), weeklyMuscles(8)])
+  return { goal, body, sex, weeks }
 }
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -95,6 +97,10 @@ export default function You() {
                 </div>
               </Card>
             )}
+
+            <SectionLabel className="mt-2">Sets per muscle, last 8 weeks</SectionLabel>
+            <div className="-mt-2 text-sm text-muted">Estimated from your logged sets. Tap a bar to see that week.</div>
+            <WeeklyMuscleMultiples rows={data.weeks} />
 
             <SectionLabel className="mt-2">AI coach</SectionLabel>
             <Card>

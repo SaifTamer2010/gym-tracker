@@ -2,11 +2,50 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { askCoach, buildCopyPrompt, CoachError, copyText, DEFAULT_QUESTION, getApiKey, shareOrCopy, type ChatMsg } from '../logic/coach'
 import { useOnline } from '../components/useOnline'
+import { parseActions } from '../logic/aiActions'
+import AiActionsReview from '../components/AiActionsReview'
 import { BackHeader, Button, Card, Icon, Notice, cx } from '../components/ui'
 
 const CHAT_STORE = 'coach:chat'
 
 const SUGGESTIONS = [DEFAULT_QUESTION, 'Which lifts are stuck, and how do I fix them?', 'Is my weight changing at a good speed for my goal?']
+
+/** While the answer is still streaming, hide the half-written changes block. */
+function visibleText(content: string, streaming: boolean) {
+  if (!streaming) return parseActions(content).text
+  const cut = content.search(/```(?:json)?\s*\{|\{"gymTracker"/)
+  return (cut >= 0 ? content.slice(0, cut) : content).trimEnd()
+}
+
+function PasteAnswer() {
+  const [answer, setAnswer] = useState('')
+  const [result, setResult] = useState<ReturnType<typeof parseActions> | null>(null)
+  return (
+    <Card>
+      <div className="p-4 flex flex-col gap-3">
+        <div className="text-[17px] leading-[24px] font-semibold">Got an answer back?</div>
+        <div className="text-[15px] leading-[21px] text-muted">Copy the AI’s whole answer and paste it here. The app finds the changes it suggests and lets you accept them.</div>
+        <textarea
+          rows={4}
+          value={answer}
+          onChange={(e) => {
+            setAnswer(e.target.value)
+            setResult(null)
+          }}
+          placeholder="Paste the AI’s answer"
+          className="w-full px-4 py-3 rounded-[14px] bg-bg text-ink text-[16px] font-medium outline-none border border-line-strong resize-none"
+        />
+        <Button variant="secondary" disabled={!answer.trim()} onClick={() => setResult(parseActions(answer))}>
+          Read changes
+        </Button>
+        {result && !result.actions.length && (
+          <div className="text-[15px] font-semibold text-muted">{result.found ? 'Found the changes block, but couldn’t read any changes in it.' : 'No changes found in this answer.'}</div>
+        )}
+        {result && result.actions.length > 0 && <AiActionsReview actions={result.actions} skipped={result.skipped} />}
+      </div>
+    </Card>
+  )
+}
 
 function loadChat(): ChatMsg[] {
   try {
@@ -104,6 +143,7 @@ export default function Coach() {
               {copied && <div className="text-[15px] font-semibold text-up">{copied}</div>}
             </div>
           </Card>
+          <PasteAnswer />
           <Notice tone="muted">
             Want answers right here? Add your own Claude API key in{' '}
             <Link to="/settings" className="text-ink underline underline-offset-4">
@@ -131,17 +171,28 @@ export default function Coach() {
             ))}
           </>
         )}
-        {chat.map((m, i) => (
-          <div
-            key={i}
-            className={cx(
-              'max-w-[88%] py-2.5 px-3.5 rounded-[18px] text-[16px] leading-[23px] whitespace-pre-wrap break-words',
-              m.role === 'user' ? 'self-end bg-control text-ink' : 'self-start bg-surface border border-line text-ink-soft',
-            )}
-          >
-            {m.content || (busy && i === chat.length - 1 ? <span className="text-muted">Thinking…</span> : '')}
-          </div>
-        ))}
+        {chat.map((m, i) => {
+          const streaming = busy && i === chat.length - 1
+          const parsed = m.role === 'assistant' && !streaming ? parseActions(m.content) : null
+          const text = m.role === 'assistant' ? visibleText(m.content, streaming) : m.content
+          return (
+            <div key={i} className={cx('flex flex-col gap-2', m.role === 'user' ? 'items-end' : 'items-start')}>
+              <div
+                className={cx(
+                  'max-w-[88%] py-2.5 px-3.5 rounded-[18px] text-[16px] leading-[23px] whitespace-pre-wrap break-words',
+                  m.role === 'user' ? 'bg-control text-ink' : 'bg-surface border border-line text-ink-soft',
+                )}
+              >
+                {text || (streaming ? <span className="text-muted">Thinking…</span> : '')}
+              </div>
+              {parsed && parsed.actions.length > 0 && (
+                <div className="w-full">
+                  <AiActionsReview actions={parsed.actions} skipped={parsed.skipped} />
+                </div>
+              )}
+            </div>
+          )
+        })}
         {error && <div className="text-[15px] leading-[21px] font-semibold text-drop">{error}</div>}
         {copied && <div className="text-[15px] font-semibold text-up">{copied}</div>}
         <div ref={bottom} />
